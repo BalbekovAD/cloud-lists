@@ -55,5 +55,10 @@ fi
 openspec --version
 firebase --version
 if [[ ${1:-full} == full ]]; then
-  firebase setup:emulators:firestore
+  jar="${FIREBASE_EMULATORS_PATH:-$HOME/.cache/firebase/emulators}/cloud-firestore-emulator-v1.20.2.jar"
+  checksum=4a117fc297b1441eac1b7756e80442e86ef88865b9e3caf6f59eabf83da574f8
+  if ! echo "$checksum  $jar" | sha256sum --check --status 2>/dev/null; then
+    firebase setup:emulators:firestore
+  fi
+  echo "$checksum  $jar" | sha256sum --check
 fi
