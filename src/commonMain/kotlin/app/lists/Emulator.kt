@@ -10,7 +10,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.http.encodeURLParameter
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -23,7 +22,8 @@ import kotlin.uuid.Uuid
 private const val TIMEOUT_MS = 10000L
 private const val PROJECT = "demo-shopping-lists"
 private const val AUTH = "identitytoolkit.googleapis.com/v1/accounts"
-private const val STORE = "v1/projects/$PROJECT/databases/(default)/documents/probes"
+private const val DOCUMENTS = "projects/$PROJECT/databases/(default)/documents"
+private const val STORE = "v1/$DOCUMENTS/probes"
 
 private fun JsonObject.field(name: String) = getValue(name).jsonPrimitive.content
 
@@ -86,13 +86,11 @@ class Emulator(androidAvd: Boolean = false) {
         call("$collection?documentId=probe", HttpMethod.Post, document("a"), token)
         try {
             val first = call(item, HttpMethod.Get, token = token)
-            val stamp = Json.parseToJsonElement(first).jsonObject.field("updateTime").encodeURLParameter()
-            check(first.contains("stringValue"))
+            val snapshot = Json.parseToJsonElement(first).jsonObject
+            check(snapshot.getValue("fields").jsonObject.getValue("value").jsonObject.field("stringValue") == "a")
+            check(snapshot.field("name") == "$DOCUMENTS/probes/$uid/records/probe")
             forbidden(item, other)
-            val guarded = "$item?currentDocument.updateTime=$stamp"
-            call(guarded, HttpMethod.Patch, document("b"), token)
-            val stale = call(guarded, HttpMethod.Patch, document("c"), token, HttpStatusCode.BadRequest.value)
-            check("FAILED_PRECONDITION" in stale)
+            verifyConflict(snapshot, token)
             val query = """{"structuredQuery":{"from":[{"collectionId":"records"}]}}"""
             val result = call("$root:runQuery", HttpMethod.Post, query, token)
             check(Regex(""""stringValue"\s*:\s*"b"""").containsMatchIn(result))
@@ -101,6 +99,21 @@ class Emulator(androidAvd: Boolean = false) {
             call(item, HttpMethod.Delete, token = token)
         }
         call(item, HttpMethod.Get, token = token, status = HttpStatusCode.NotFound.value)
+    }
+
+    private suspend fun verifyConflict(snapshot: JsonObject, token: String) {
+        val endpoint = "8188/v1/$DOCUMENTS:commit"
+        fun write(value: String): String {
+            val update = buildJsonObject {
+                put("name", snapshot.field("name"))
+                put("fields", buildJsonObject { put("value", buildJsonObject { put("stringValue", value) }) })
+            }
+            val condition = buildJsonObject { put("updateTime", snapshot.field("updateTime")) }
+            return """{"writes":[{"update":$update,"currentDocument":$condition}]}"""
+        }
+        call(endpoint, HttpMethod.Post, write("b"), token)
+        val stale = call(endpoint, HttpMethod.Post, write("c"), token, HttpStatusCode.BadRequest.value)
+        check("FAILED_PRECONDITION" in stale)
     }
 
     private suspend fun forbidden(item: String, other: String) {
