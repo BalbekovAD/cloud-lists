@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if ! cmp -s package-lock.json node_modules/.installed || ! npm ls --depth=0 >/dev/null; then
+  npm ci --no-fund --no-audit
+  cp package-lock.json node_modules/.installed
+fi
+if grep -q '^VERSION_CODENAME=trixie$' /etc/os-release && [[ $(uname -m) == x86_64 ]]; then
+  source debian-env
+  # The host linker cache does not contain our private library tree.
+  # Verify the binaries by starting them in the tests with this loader.
+  PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 node_modules/.bin/playwright install chromium webkit
+else
+  node_modules/.bin/playwright install chromium webkit
+fi
+./gradlew wasmJsBrowserDevelopmentWebpack
+timeout 150 node test.mjs "$@"

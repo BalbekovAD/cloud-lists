@@ -1,0 +1,14 @@
+set -eu
+deps="$PWD/.webkit"
+mkdir -p "$deps"
+while read -r path digest; do
+  file="$deps/${path##*/}"
+  if ! echo "$digest  $file" | sha256sum --status -c 2>/dev/null; then
+    curl -fsSL --retry 2 "https://deb.debian.org/debian/$path" -o "$file"
+    echo "$digest  $file" | sha256sum -c
+  fi
+  if [[ ! -e "$file.ok" ]]; then dpkg-deb -x "$file" "$deps"; touch "$file.ok"; fi
+done <debian.lock
+export LD_LIBRARY_PATH="$deps/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+export XDG_DATA_DIRS="$deps/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export WEBKIT_LOCAL="$PWD/webkit-local"

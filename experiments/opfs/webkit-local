@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eu
+root="$(dirname "$0")"
+bundle="$(dirname "$(node -p "require('playwright').webkit.executablePath()")")/minibrowser-${WK_PORT:-wpe}"
+export WEBKIT_EXEC_PATH="$bundle/bin" WEBKIT_INJECTED_BUNDLE_PATH="$bundle/lib"
+export WEBKIT_INSPECTOR_RESOURCES_PATH="$bundle/share" WEBKIT_FORCE_COMPLEX_TEXT=1
+export LD_LIBRARY_PATH="$bundle/lib:$bundle/sys/lib:$root/.webkit/usr/lib/x86_64-linux-gnu"
+exec "$bundle/bin/MiniBrowser" "$@"
