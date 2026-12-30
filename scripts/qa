@@ -2,7 +2,8 @@
 set -euo pipefail
 source "$(dirname "$0")/env"
 project=demo-shopping-lists
-for key in GOOGLE_APPLICATION_CREDENTIALS FIREBASE_CONFIG FIREBASE_TOKEN FIREBASE_PROJECT FIREBASE_API_KEY FIREBASE_ENDPOINT; do
+node scripts/guard.mjs
+for key in GOOGLE_APPLICATION_CREDENTIALS FIREBASE_DATABASE_URL FIREBASE_PROJECT_ID FIREBASE_CONFIG FIREBASE_TOKEN FIREBASE_PROJECT FIREBASE_API_KEY FIREBASE_ENDPOINT; do
   if [[ -n ${!key:-} ]]; then echo "Unsafe variable: $key" >&2; exit 2; fi
 done
 [[ ${GCLOUD_PROJECT:-$project} == "$project" && ${GOOGLE_CLOUD_PROJECT:-$project} == "$project" &&
@@ -22,21 +23,30 @@ build_all() { ./gradlew assembleDebug packageUberJarForCurrentOS wasmJsBrowserDi
 case "${1:-fast}" in
   fast) fast ;;
   unit) gradle_ui desktopTest --tests '*ProbeTest' testDebugUnitTest ;;
-  desktop) gradle_ui desktopTest ;;
-  auth) emulate auth "node scripts/auth.mjs" ;;
-  integration|rules) emulate auth,firestore "node scripts/auth.mjs && scripts/qa rest" ;;
+  desktop) gradle_ui desktopTest packageUberJarForCurrentOS; scripts/qa window ;;
+  window)
+    jars=(build/compose/jars/*.jar)
+    [[ ${#jars[@]} == 1 && -s "${jars[0]}" ]]
+    timeout 90 xvfb-run -a java -cp "${jars[0]}" scripts/DesktopSmoke.java | grep -F 'PASS Desktop click'
+    ;;
+  auth) emulate auth "node scripts/auth.mjs && env -u FIREBASE_CONFIG scripts/qa sessions" ;;
+  sessions) gradle_ui desktopTest -Pintegration --rerun --tests '*RestTest.twoSessions' ;;
+  integration|rules) emulate auth,firestore "node scripts/auth.mjs && env -u FIREBASE_CONFIG scripts/qa rest" ;;
   rest) gradle_ui desktopTest -Pintegration --rerun --tests '*RestTest' ;;
   database) python3 scripts/sqlite.py; node scripts/browser.mjs ;;
   web) ./gradlew wasmJsBrowserDistribution; emulate auth,firestore "node scripts/browser.mjs --app" ;;
+  avd) scripts/avd ;;
   android) ./gradlew testDebugUnitTest assembleDebug lintDebug ;;
   build) build_all ;;
   reports) gradle_ui koverHtmlReport koverXmlReport koverVerify ;;
   full)
     fast
     build_all
+    scripts/qa window
+    if [[ -r /dev/kvm && -w /dev/kvm ]]; then scripts/avd; else echo "BLOCKED Android E2E: KVM unavailable"; fi
     ./gradlew lintDebug
     python3 scripts/sqlite.py
-    emulate auth,firestore "node scripts/auth.mjs && scripts/qa covered && node scripts/browser.mjs --app"
+    emulate auth,firestore "node scripts/auth.mjs && env -u FIREBASE_CONFIG scripts/qa covered && node scripts/browser.mjs --app"
     ;;
   covered) gradle_ui desktopTest -Pintegration koverHtmlReport koverXmlReport koverVerify ;;
   *) exit 2 ;;

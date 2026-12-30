@@ -3,7 +3,6 @@
 .kotlin/
 build/
 node_modules/
-kotlin-js-store/
 *.log
 .firebase/
 .env*
@@ -11,3 +10,4 @@ local.properties
 *.jks
 *.keystore
 .idea/
+core.*

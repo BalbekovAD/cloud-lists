@@ -105,18 +105,21 @@ class Emulator(androidAvd: Boolean = false) {
 
     private suspend fun forbidden(item: String, other: String) {
         call(item, HttpMethod.Get, status = HttpStatusCode.Forbidden.value)
+        call(item, HttpMethod.Delete, status = HttpStatusCode.Forbidden.value)
+        call(item, HttpMethod.Patch, document("x"), status = HttpStatusCode.Forbidden.value)
+        call("${item}2", HttpMethod.Patch, document("x"), status = HttpStatusCode.Forbidden.value)
         call(item, HttpMethod.Get, token = other, status = HttpStatusCode.Forbidden.value)
         call(item, HttpMethod.Patch, document("x"), other, HttpStatusCode.Forbidden.value)
         call(item, HttpMethod.Delete, token = other, status = HttpStatusCode.Forbidden.value)
         call("${item}2", HttpMethod.Patch, document("x"), other, HttpStatusCode.Forbidden.value)
     }
 
-    suspend fun verify() {
+    suspend fun verify(authOnly: Boolean = false) {
         try {
             account { uid, token ->
                 account { otherUid, other ->
                     check(uid != otherUid)
-                    records(uid, token, other)
+                    if (!authOnly) records(uid, token, other)
                 }
             }
         } finally {

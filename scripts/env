@@ -6,10 +6,11 @@ export ANDROID_HOME="$TOOLS/android"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$TOOLS/x/usr/bin:$PWD/node_modules/.bin:$PATH"
 export OPENSPEC_TELEMETRY=0 CI=true FIREBASE_CLI_DISABLE_UPDATE_CHECK=true
-if [[ -n ${HTTPS_PROXY:-} ]]; then
+if [[ -n ${HTTPS_PROXY:-} && ${JAVA_TOOL_OPTIONS:-} != *https.proxyHost* ]]; then
   proxy=$(python3 -c 'import urllib.parse,os; p=urllib.parse.urlparse(os.environ["HTTPS_PROXY"]);print("-Dhttps.proxyHost=%s -Dhttps.proxyPort=%s"%(p.hostname,p.port or 80))')
   export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} $proxy -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts"
 fi
 if [[ -x "$TOOLS/node-v24.22.3-linux-x64/bin/node" ]]; then
   export PATH="$TOOLS/node-v24.22.3-linux-x64/bin:$PATH"
 fi
+export FONTCONFIG_FILE="$PWD/scripts/fonts.conf"

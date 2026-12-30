@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/env"
+if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  echo 'BLOCKED Android E2E: KVM unavailable'
+  exit 77
+fi
+image='system-images;android-35;default;x86_64'
+sdkmanager emulator "$image"
+grep -E '^Pkg.Revision[[:space:]]*=[[:space:]]*37\.3\.10$' "$ANDROID_HOME/emulator/source.properties"
+grep -E '^Pkg.Revision[[:space:]]*=[[:space:]]*2$' "$ANDROID_HOME/system-images/android-35/default/x86_64/source.properties"
+export ANDROID_AVD_HOME
+ANDROID_AVD_HOME=$(mktemp -d "$TOOLS/avd.XXXXXXXX")
+echo no | avdmanager create avd --name probe --package "$image"
+export ANDROID_SERIAL=emulator-5556
+if adb devices | grep -q "^$ANDROID_SERIAL"; then echo 'AVD port occupied'; exit 1; fi
+"$ANDROID_HOME/emulator/emulator" -avd probe -port 5556 -accel on -gpu swiftshader_indirect \
+  -no-window -no-snapshot -no-boot-anim -no-audio -cores 2 -memory 2048 >"$ANDROID_AVD_HOME/emulator.log" 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
+timeout 240 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+adb install build/outputs/apk/debug/cloud-lists-debug.apk
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell am start -W -n app.lists/.MainActivity
+python3 - <<'PY'
+import re, subprocess, time
+from xml.etree import ElementTree
+deadline = time.monotonic() + 60
+clicked = False
+while time.monotonic() < deadline:
+    subprocess.run(['adb','shell','uiautomator','dump','/data/local/tmp/probe.xml'],check=True)
+    tree = ElementTree.fromstring(subprocess.check_output(['adb','exec-out','cat','/data/local/tmp/probe.xml']))
+    for node in tree.iter('node'):
+        if node.get('package') != 'app.lists':
+            continue
+        if clicked and node.get('text') == 'Probe 1':
+            print('PASS Android click')
+            raise SystemExit(0)
+        if not clicked and node.get('text') == 'Probe 0':
+            x,y,r,b = map(int,re.findall(r'\d+',node.get('bounds')))
+            subprocess.run(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)],check=True)
+            clicked = True
+raise SystemExit('Android UI did not reach Probe 1')
+PY

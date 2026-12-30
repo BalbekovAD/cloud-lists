@@ -18,9 +18,10 @@ fun main() {
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         renderProbe {
             document.title = "Probe $it"
-            if (window.location.hostname == "127.0.0.1" && window.location.search == "?integration") {
+            val mode = window.location.search
+            if (window.location.hostname == "127.0.0.1" && mode in setOf("?integration", "?auth")) {
                 scope.launch {
-                    Emulator().verify()
+                    Emulator().verify(authOnly = mode == "?auth")
                     document.body!!.setAttribute("data-rest", "pass")
                 }
             }

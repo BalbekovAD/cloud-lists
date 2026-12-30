@@ -3,16 +3,19 @@ import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {once} from 'node:events'
-import {basename} from 'node:path'
+import {resolve, sep} from 'node:path'
 
 const integration = process.argv.includes('--app')
-const app = integration || process.argv.includes('--ui')
+const authOnly = process.argv.includes('--wasm-auth')
+const app = integration || authOnly || process.argv.includes('--ui')
 const server = createServer(async (req,res) => {
-  const name = basename(req.url.split('?')[0]) || 'index.html'
+  const root = resolve('build/dist/wasmJs/productionExecutable')
+  const name = resolve(root,req.url.split('?')[0].slice(1) || 'index.html')
+  if (!name.startsWith(root+sep)) return res.writeHead(403).end()
   const type = name.endsWith('.wasm') ? 'application/wasm' :
     name.endsWith('.js') ? 'text/javascript' : 'text/html'
   try {
-    const body = app ? await readFile('build/dist/wasmJs/productionExecutable/'+name) : '<title>Storage</title>'
+    const body = app ? await readFile(name) : '<title>Storage</title>'
     res.writeHead(200,{'Content-Type':type}).end(body)
   } catch { res.writeHead(404).end() }
 })
@@ -61,9 +64,18 @@ try {
     const browser = await engine.launch(process.argv.includes('--system') ? {executablePath:'/usr/bin/chromium'} : {})
     try {
       const context = await browser.newContext()
+      let external = false
+      await context.route('**/*',route=>{
+        const target = new URL(route.request().url())
+        if ([origin,'http://127.0.0.1:9099','http://127.0.0.1:8188'].includes(target.origin)) {
+          return route.continue()
+        }
+        external = true
+        return route.abort()
+      })
       const page = await context.newPage()
       page.on('pageerror', e=>console.error(e.name))
-      await page.goto(integration ? origin+'/?integration' : origin)
+      await page.goto(integration ? origin+'/?integration' : authOnly ? origin+'/?auth' : origin)
       if (process.argv.includes('--auth')) {
         const status = await page.evaluate(async () => {
           const endpoint = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:'
@@ -84,14 +96,15 @@ try {
         await page.waitForFunction(()=>document.title === 'Ready')
         await page.mouse.click(40,25)
         await page.waitForFunction(()=>document.title === 'Probe 1')
-        if (integration) await page.waitForFunction(()=>document.body.dataset.rest === 'pass')
+        if (integration || authOnly) await page.waitForFunction(()=>document.body.dataset.rest === 'pass')
       }
       await context.setOffline(true)
       const connected = () => page.evaluate(()=>fetch('/',{cache:'no-store'}).then(()=>true,()=>false))
       assert.equal(await connected(),false)
       await context.setOffline(false)
       assert.equal(await connected(),true)
-      console.log('PASS',engine.name(),browser.version(),'IndexedDB migration, rollback, reload, offline',integration?'UI + REST':app?'UI':'')
+      assert.equal(external,false,'External request blocked')
+      console.log('PASS',engine.name(),browser.version(),'IndexedDB migration, rollback, reload, offline',integration?'UI + REST':authOnly?'UI + Auth':app?'UI':'')
     } finally { await browser.close() }
   }
 } finally { server.close() }
