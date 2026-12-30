@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/env"
+project=demo-shopping-lists
+for key in GOOGLE_APPLICATION_CREDENTIALS FIREBASE_CONFIG FIREBASE_TOKEN FIREBASE_PROJECT FIREBASE_API_KEY FIREBASE_ENDPOINT; do
+  if [[ -n ${!key:-} ]]; then echo "Unsafe variable: $key" >&2; exit 2; fi
+done
+[[ ${GCLOUD_PROJECT:-$project} == "$project" && ${GOOGLE_CLOUD_PROJECT:-$project} == "$project" &&
+   ${FIRESTORE_EMULATOR_HOST:-127.0.0.1:8188} == 127.0.0.1:8188 &&
+   ${FIREBASE_AUTH_EMULATOR_HOST:-127.0.0.1:9099} == 127.0.0.1:9099 ]] || {
+  echo "Non-local Firebase configuration" >&2; exit 2;
+}
+emulate() {
+  firebase emulators:exec --project "$project" --only "$1" "$2"
+}
+gradle_ui() { xvfb-run -a ./gradlew --console plain "$@"; }
+fast() {
+  openspec validate --all --strict
+  gradle_ui detekt compileKotlinWasmJs compileDebugKotlinAndroid desktopTest testDebugUnitTest
+}
+build_all() { ./gradlew assembleDebug packageUberJarForCurrentOS wasmJsBrowserDistribution; }
+case "${1:-fast}" in
+  fast) fast ;;
+  unit) gradle_ui desktopTest --tests '*ProbeTest' testDebugUnitTest ;;
+  desktop) gradle_ui desktopTest ;;
+  auth) emulate auth "node scripts/auth.mjs" ;;
+  integration|rules) emulate auth,firestore "node scripts/auth.mjs && scripts/qa rest" ;;
+  rest) gradle_ui desktopTest -Pintegration --rerun --tests '*RestTest' ;;
+  database) python3 scripts/sqlite.py; node scripts/browser.mjs ;;
+  web) ./gradlew wasmJsBrowserDistribution; emulate auth,firestore "node scripts/browser.mjs --app" ;;
+  android) ./gradlew testDebugUnitTest assembleDebug lintDebug ;;
+  build) build_all ;;
+  reports) gradle_ui koverHtmlReport koverXmlReport koverVerify ;;
+  full)
+    fast
+    build_all
+    ./gradlew lintDebug
+    python3 scripts/sqlite.py
+    emulate auth,firestore "node scripts/auth.mjs && scripts/qa covered && node scripts/browser.mjs --app"
+    ;;
+  covered) gradle_ui desktopTest -Pintegration koverHtmlReport koverXmlReport koverVerify ;;
+  *) exit 2 ;;
+esac
