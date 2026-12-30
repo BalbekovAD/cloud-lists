@@ -4,7 +4,7 @@
 
 ## Изменения
 
-- Источник требований — openspec/specs и активные изменения. Общий UI Compose, MVVM, Clean Architecture, offline-first. Не добавляй слои без практической необходимости.
+- Источник требований — openspec/specs и активные изменения. Только Android и Desktop JVM. Общий UI Compose, MVVM, Clean Architecture, offline-first. Не добавляй слои без практической необходимости.
 - После `scripts/install core` используй `source scripts/env`. Для новой функции или архитектуры сначала анализ и `openspec new change <name>`, далее proposal, specs, design и tasks по `openspec status --change <name>` и `openspec instructions <artifact> --change <name>`. Согласуй до реализации. Пиши тесты одновременно с кодом. Проверь критерии, обнови спецификации и задачи. Выполни `openspec validate --all --strict`. После приёмки используй `openspec archive <name>`, проверь синхронизацию спецификаций. Мелкие нефункциональные правки допускаются без proposal.
 - Не создавай, не изменяй, не удаляй master. Никаких push, merge или обхода защиты master. Не используй force push. Обнови dev, создай feature/*, отправь осмысленные коммиты, открой PR в dev. Прямо в dev допустимы только мелкие нефункциональные правки.
 
