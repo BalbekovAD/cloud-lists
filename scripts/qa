@@ -17,9 +17,9 @@ emulate() {
 gradle_ui() { xvfb-run -a ./gradlew --console plain "$@"; }
 fast() {
   openspec validate --all --strict
-  gradle_ui detekt compileKotlinWasmJs compileDebugKotlinAndroid desktopTest testDebugUnitTest
+  gradle_ui detekt compileDebugKotlinAndroid desktopTest testDebugUnitTest
 }
-build_all() { ./gradlew assembleDebug packageUberJarForCurrentOS wasmJsBrowserDistribution; }
+build_all() { ./gradlew assembleDebug packageUberJarForCurrentOS; }
 case "${1:-fast}" in
   fast) fast ;;
   unit) gradle_ui desktopTest --tests '*ProbeTest' testDebugUnitTest ;;
@@ -33,8 +33,7 @@ case "${1:-fast}" in
   sessions) gradle_ui desktopTest -Pintegration --rerun --tests '*RestTest.twoSessions' ;;
   integration|rules) emulate auth,firestore "node scripts/auth.mjs && env -u FIREBASE_CONFIG scripts/qa rest" ;;
   rest) gradle_ui desktopTest -Pintegration --rerun --tests '*RestTest' ;;
-  database) python3 scripts/sqlite.py; node scripts/browser.mjs ;;
-  web) ./gradlew wasmJsBrowserDistribution; emulate auth,firestore "node scripts/browser.mjs --app" ;;
+  database) python3 scripts/sqlite.py ;;
   avd) scripts/avd ;;
   android) ./gradlew testDebugUnitTest assembleDebug lintDebug ;;
   build) build_all ;;
@@ -45,8 +44,8 @@ case "${1:-fast}" in
     scripts/qa window
     if [[ -r /dev/kvm && -w /dev/kvm ]]; then scripts/avd; else echo "BLOCKED Android E2E: KVM unavailable"; fi
     ./gradlew lintDebug
-    python3 scripts/sqlite.py
-    emulate auth,firestore "node scripts/auth.mjs && env -u FIREBASE_CONFIG scripts/qa covered && node scripts/browser.mjs --app"
+    scripts/qa database
+    emulate auth,firestore "node scripts/auth.mjs && env -u FIREBASE_CONFIG scripts/qa covered"
     ;;
   covered) gradle_ui desktopTest -Pintegration koverHtmlReport koverXmlReport koverVerify ;;
   *) exit 2 ;;

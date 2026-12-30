@@ -22,13 +22,6 @@ runs:
       with:
         path: |
           ~/.cache/firebase/emulators
-          ~/.cache/ms-playwright
         key: linux-emulators-${{ hashFiles('package-lock.json') }}
     - shell: bash
-      run: scripts/install core
-    - shell: bash
-      if: inputs.tier == 'full'
-      run: |
-        source scripts/env
-        playwright install-deps chromium webkit
-        scripts/install full
+      run: scripts/install "${{ inputs.tier }}"

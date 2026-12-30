@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
     alias(libs.plugins.kmp)
     alias(libs.plugins.compiler)
@@ -12,11 +10,6 @@ plugins {
 kotlin {
     androidTarget()
     jvm("desktop")
-    @OptIn(ExperimentalWasmDsl::class)
-    wasmJs {
-        browser { commonWebpackConfig { outputFileName = "app.js" } }
-        binaries.executable()
-    }
     sourceSets {
         commonMain.dependencies {
             implementation(compose.material)
@@ -39,7 +32,6 @@ kotlin {
         val desktopTest by getting {
             dependencies { implementation(compose.desktop.uiTestJUnit4) }
         }
-        wasmJsMain.dependencies { implementation(libs.ktor.js) }
     }
 }
 android {

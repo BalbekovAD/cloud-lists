@@ -3,7 +3,6 @@
   "private": true,
   "devDependencies": {
     "@fission-ai/openspec": "2.5.0",
-    "firebase-tools": "15.1.0",
-    "playwright": "1.62.0"
+    "firebase-tools": "15.1.0"
   }
 }

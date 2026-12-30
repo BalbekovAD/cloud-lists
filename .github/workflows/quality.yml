@@ -73,7 +73,6 @@ jobs:
         run: |
           test -n "$(find build/outputs/apk/debug -name '*.apk' -print -quit)"
           test -n "$(find build/compose/jars -name '*.jar' -print -quit)"
-          test -f build/dist/wasmJs/productionExecutable/index.html
           test -f build/reports/kover/report.xml
       - uses: actions/upload-artifact@v4.6.2
         with:
@@ -81,6 +80,5 @@ jobs:
           path: |
             build/outputs/apk/debug/*.apk
             build/compose/jars/*.jar
-            build/dist/wasmJs/productionExecutable/
           retention-days: 7
           if-no-files-found: error

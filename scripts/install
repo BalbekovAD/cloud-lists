@@ -54,9 +54,6 @@ if ! cmp -s package-lock.json node_modules/.installed-lock || ! npm ls --depth=0
 fi
 openspec --version
 firebase --version
-playwright --version
 if [[ ${1:-full} == full ]]; then
   firebase setup:emulators:firestore
-  playwright install chromium webkit
-  node scripts/browser.mjs
 fi
