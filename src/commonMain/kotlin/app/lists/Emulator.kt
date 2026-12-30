@@ -8,6 +8,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import kotlinx.serialization.json.Json
@@ -38,7 +39,7 @@ class Emulator(androidAvd: Boolean = false) {
         method: HttpMethod,
         body: String? = null,
         token: String? = null,
-        status: Int = 200
+        status: Int = HttpStatusCode.OK.value
     ): String {
         val response = client.request("http://$host:$path") {
             this.method = method
@@ -90,24 +91,24 @@ class Emulator(androidAvd: Boolean = false) {
             forbidden(item, other)
             val guarded = "$item?currentDocument.updateTime=$stamp"
             call(guarded, HttpMethod.Patch, document("b"), token)
-            val stale = call(guarded, HttpMethod.Patch, document("c"), token, 400)
+            val stale = call(guarded, HttpMethod.Patch, document("c"), token, HttpStatusCode.BadRequest.value)
             check("FAILED_PRECONDITION" in stale)
             val query = """{"structuredQuery":{"from":[{"collectionId":"records"}]}}"""
             val result = call("$root:runQuery", HttpMethod.Post, query, token)
             check(Regex(""""stringValue"\s*:\s*"b"""").containsMatchIn(result))
-            call("$root:runQuery", HttpMethod.Post, query, other, 403)
+            call("$root:runQuery", HttpMethod.Post, query, other, HttpStatusCode.Forbidden.value)
         } finally {
             call(item, HttpMethod.Delete, token = token)
         }
-        call(item, HttpMethod.Get, token = token, status = 404)
+        call(item, HttpMethod.Get, token = token, status = HttpStatusCode.NotFound.value)
     }
 
     private suspend fun forbidden(item: String, other: String) {
-        call(item, HttpMethod.Get, status = 403)
-        call(item, HttpMethod.Get, token = other, status = 403)
-        call(item, HttpMethod.Patch, document("x"), other, 403)
-        call(item, HttpMethod.Delete, token = other, status = 403)
-        call("${item}2", HttpMethod.Patch, document("x"), other, 403)
+        call(item, HttpMethod.Get, status = HttpStatusCode.Forbidden.value)
+        call(item, HttpMethod.Get, token = other, status = HttpStatusCode.Forbidden.value)
+        call(item, HttpMethod.Patch, document("x"), other, HttpStatusCode.Forbidden.value)
+        call(item, HttpMethod.Delete, token = other, status = HttpStatusCode.Forbidden.value)
+        call("${item}2", HttpMethod.Patch, document("x"), other, HttpStatusCode.Forbidden.value)
     }
 
     suspend fun verify() {

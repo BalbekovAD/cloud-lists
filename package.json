@@ -1,9 +1,9 @@
 {
-  "name":"cloud-lists",
-  "private":true,
-  "devDependencies":{
-    "@fission-ai/openspec":"2.5.0",
-    "firebase-tools":"16.0.1",
-    "playwright":"1.62.0"
+  "name": "cloud-lists",
+  "private": true,
+  "devDependencies": {
+    "@fission-ai/openspec": "2.5.0",
+    "firebase-tools": "15.1.0",
+    "playwright": "1.62.0"
   }
 }

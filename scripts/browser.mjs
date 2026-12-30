@@ -5,7 +5,8 @@ import {readFile} from 'node:fs/promises'
 import {once} from 'node:events'
 import {basename} from 'node:path'
 
-const app = process.argv.includes('--app')
+const integration = process.argv.includes('--app')
+const app = integration || process.argv.includes('--ui')
 const server = createServer(async (req,res) => {
   const name = basename(req.url.split('?')[0]) || 'index.html'
   const type = name.endsWith('.wasm') ? 'application/wasm' :
@@ -62,21 +63,35 @@ try {
       const context = await browser.newContext()
       const page = await context.newPage()
       page.on('pageerror', e=>console.error(e.name))
-      await page.goto(origin+'/?integration')
+      await page.goto(integration ? origin+'/?integration' : origin)
+      if (process.argv.includes('--auth')) {
+        const status = await page.evaluate(async () => {
+          const endpoint = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:'
+          const call = (action,body) => fetch(endpoint+action+'?key=demo',{
+            method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+          })
+          const response = await call('signUp',{email:crypto.randomUUID()+'@example.invalid',
+            password:crypto.randomUUID(),returnSecureToken:true})
+          if (!response.ok) return response.status
+          return (await call('delete',{idToken:(await response.json()).idToken})).status
+        })
+        assert.equal(status,200)
+        console.log('PASS Auth CORS')
+      }
       await storage(page)
       if (app) {
         await page.locator('canvas').first().waitFor()
         await page.waitForFunction(()=>document.title === 'Ready')
         await page.mouse.click(40,25)
         await page.waitForFunction(()=>document.title === 'Probe 1')
-        await page.waitForFunction(()=>document.body.dataset.rest === 'pass')
+        if (integration) await page.waitForFunction(()=>document.body.dataset.rest === 'pass')
       }
       await context.setOffline(true)
       const connected = () => page.evaluate(()=>fetch('/',{cache:'no-store'}).then(()=>true,()=>false))
       assert.equal(await connected(),false)
       await context.setOffline(false)
       assert.equal(await connected(),true)
-      console.log('PASS',engine.name(),browser.version(),'IndexedDB migration, rollback, reload, offline',app?'UI + REST':'')
+      console.log('PASS',engine.name(),browser.version(),'IndexedDB migration, rollback, reload, offline',integration?'UI + REST':app?'UI':'')
     } finally { await browser.close() }
   }
 } finally { server.close() }

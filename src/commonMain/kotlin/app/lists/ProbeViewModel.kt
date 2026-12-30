@@ -22,7 +22,7 @@ class ProbeViewModel {
 }
 
 @Composable
-fun App(onClick: (Int) -> Unit = {}) {
+fun renderProbe(onClick: (Int) -> Unit = {}) {
     val model = remember { ProbeViewModel() }
     val count by model.clicks.collectAsState()
     MaterialTheme {

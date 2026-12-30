@@ -11,7 +11,7 @@ import kotlin.test.Test
 class ScreenTest {
     @Test
     fun clickChangesLabel() = runComposeUiTest {
-        setContent { App() }
+        setContent { renderProbe() }
         onNodeWithTag("increment").assertTextEquals("Probe 0").performClick().assertTextEquals("Probe 1")
     }
 }

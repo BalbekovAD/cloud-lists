@@ -16,7 +16,7 @@ fun main() {
             document.title = "Ready"
         }
         val scope = androidx.compose.runtime.rememberCoroutineScope()
-        App {
+        renderProbe {
             document.title = "Probe $it"
             if (window.location.hostname == "127.0.0.1" && window.location.search == "?integration") {
                 scope.launch {
