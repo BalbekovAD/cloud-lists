@@ -1,0 +1,34 @@
+name: Prepare Linux
+description: Restore pinned dependencies and run the repository installer
+inputs:
+  tier:
+    description: core or full
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4.2.3
+      with:
+        path: |
+          ~/.npm/_cacache
+          ~/.gradle/wrapper/dists
+          ~/.gradle/caches/modules-2
+          .tools/android
+          .tools/jdk-21.0.8+9
+          .tools/node-v24.22.3-linux-x64
+        key: linux-tools-${{ hashFiles('scripts/install','package-lock.json','gradle/**','build.gradle.kts') }}
+    - uses: actions/cache@v4.2.3
+      if: inputs.tier == 'full'
+      with:
+        path: |
+          ~/.cache/firebase/emulators
+          ~/.cache/ms-playwright
+        key: linux-emulators-${{ hashFiles('package-lock.json') }}
+    - shell: bash
+      run: scripts/install core
+    - shell: bash
+      if: inputs.tier == 'full'
+      run: |
+        source scripts/env
+        playwright install-deps chromium webkit
+        scripts/install full
