@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+export TOOLS="$PWD/.tools"
+export JAVA_HOME="$TOOLS/jdk-21.0.8+9"
+export ANDROID_HOME="$TOOLS/android"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$TOOLS/x/usr/bin:$PWD/node_modules/.bin:$PATH"
+export OPENSPEC_TELEMETRY=0 CI=true FIREBASE_CLI_DISABLE_UPDATE_CHECK=true
+if [[ -n ${HTTPS_PROXY:-} ]]; then
+  proxy=$(python3 -c 'import urllib.parse,os; p=urllib.parse.urlparse(os.environ["HTTPS_PROXY"]);print("-Dhttps.proxyHost=%s -Dhttps.proxyPort=%s"%(p.hostname,p.port or 80))')
+  export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} $proxy -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts"
+fi
+if [[ -x "$TOOLS/node-v24.22.3-linux-x64/bin/node" ]]; then
+  export PATH="$TOOLS/node-v24.22.3-linux-x64/bin:$PATH"
+fi

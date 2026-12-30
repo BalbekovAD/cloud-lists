@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/env"
+mkdir -p "$TOOLS"
+download() {
+  local file="$TOOLS/$1"
+  if ! echo "$2  $file" | sha256sum --check --status 2>/dev/null; then
+    curl -fsSL --retry 2 "$3" -o "$file.part"
+    echo "$2  $file.part" | sha256sum --check
+    mv "$file.part" "$file"
+  fi
+}
+if [[ ! -x "$JAVA_HOME/bin/javac" ]]; then
+  download jdk.tar.gz f2dc5418092c43003db8f9005c4a286e1c0104fea96ccdd49e8ebd037cac9219 https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.8%2B9/OpenJDK21U-jdk_x64_linux_hotspot_21.0.8_9.tar.gz
+  tar xf "$TOOLS/jdk.tar.gz" -C "$TOOLS"
+fi
+if [[ "$(node -v 2>/dev/null || true)" != v24.22.3 ]]; then
+  download node.tar.xz 4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz
+  tar xf "$TOOLS/node.tar.xz" -C "$TOOLS"
+  export PATH="$TOOLS/node-v24.22.3-linux-x64/bin:$PATH"
+fi
+javac -version
+node -v
+npm -v
+if ! command -v xvfb-run >/dev/null; then
+  download xvfb.deb 893d87bf159b6de077a929fc796a73c39f837d45310b2076e3eeebebb80552b6 https://deb.debian.org/debian/pool/main/x/xorg-server/xvfb_21.1.16-1.3+deb13u4_amd64.deb
+  dpkg-deb -x "$TOOLS/xvfb.deb" "$TOOLS/x"
+fi
+xvfb-run -a xdpyinfo >/dev/null
+if [[ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+  download sdk.zip 2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+  mkdir -p "$ANDROID_HOME/cmdline-tools"
+  unzip -qo "$TOOLS/sdk.zip" -d "$TOOLS"
+  mv "$TOOLS/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+fi
+sdkmanager --version
+if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+  # Only the standard Android SDK license for the approved packages.
+  printf 'y\n' | sdkmanager "platforms;android-35" "build-tools;35.0.0"
+fi
+if [[ ! -x "$ANDROID_HOME/platform-tools/adb" ]]; then
+  curl -fsSL --retry 2 https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip -o "$TOOLS/platform.zip"
+  echo "e1579b288a7ae4e9bc28dedec6a154d78b3c04ed  $TOOLS/platform.zip" | sha1sum -c
+  unzip -qo "$TOOLS/platform.zip" -d "$ANDROID_HOME"
+fi
+grep -Fx 'Pkg.Revision=2' "$ANDROID_HOME/platforms/android-35/source.properties"
+adb version | grep '37.0.3'
+"$ANDROID_HOME/build-tools/35.0.0/aapt2" version
+./gradlew --version
+if ! cmp -s package-lock.json node_modules/.installed-lock || ! npm ls --depth=0 >/dev/null; then
+  npm ci --no-fund --no-audit
+  cp package-lock.json node_modules/.installed-lock
+fi
+openspec --version
+firebase --version
+playwright --version
+if [[ ${1:-full} == full ]]; then
+  firebase setup:emulators:firestore
+  playwright install chromium webkit
+  node scripts/browser.mjs
+fi
