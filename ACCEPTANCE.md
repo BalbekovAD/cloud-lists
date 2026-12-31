@@ -11,6 +11,7 @@ Debian 13 x86_64, nproc 5, квота 4 CPU, 16 ГиБ cgroup без swap. Пр�
 | JDK и Gradle | PASS | Temurin 21.0.8+9, javac, Wrapper 8.14.3 с SHA-256, Kotlin DSL |
 | Node и npm | PASS | 24.22.3 и 11.19.1, установка и запуск тестов |
 | OpenSpec | PASS | 2.5.0, spec-driven, четыре плановых документа, strict validation |
+| Навыки Codex | PASS | В чистом checkout и из /workspace Codex skills/list обнаружил 13 навыков. Восстановление отсутствующего навыка проверено отдельно. Меню iPad не проверено |
 | SDK | PASS | CLI 12.0, Platform 35 rev. 2, Build Tools 35.0.0, adb 37.0.3 |
 | Xvfb | PASS | 21.1.16, xdpyinfo и окно Desktop. Исправлен SIGSEGV Skiko на системном WOFF2 через DejaVu Sans TTF только для тестовой среды |
 | Android Emulator | BLOCKED | Нет /dev/kvm и vmx/svm. Образ не загружался, программная эмуляция не измерялась. Есть проверка KVM и сценарий adb для API 35 при доступности. Запуск AVD и REST через 10.0.2.2 не подтверждены |
@@ -57,8 +58,8 @@ SQLite через Python проверяет миграцию, атомарнос
 | APK | PASS | assembleDebug и проверка подписи. Запуск на устройстве NOT RUN |
 | Desktop JAR | PASS | packageUberJarForCurrentOS, Linux x64, проверка ZIP и запуск MainKt с AWT Robot |
 | Конфигурация Actions | PASS | actionlint 1.7.9 и разбор YAML. В одном workflow три уровня |
-| Fast CI | PASS для 26ee592 | [После исправления подготовки X11](https://github.com/BalbekovAD/cloud-lists/actions/runs/52929194061) |
-| Full CI и артефакты | PASS для 26ee592 | APK и JAR, отчёты Fast и Full, хранение семь дней |
+| Fast CI | PASS для e10412a | [Проверка комплекта OpenSpec и сборки](https://github.com/BalbekovAD/cloud-lists/actions/runs/52933044982) |
+| Full CI и артефакты | PASS для e10412a | APK и JAR, отчёты Fast и Full, хранение семь дней |
 | Nightly | NOT RUN | Отключён по умолчанию. После включения нужен workflow в default branch dev |
 
 Сверять последующие ревизии отдельно по SHA в PR. До подтверждения восстановления Cloud и приёмки не архивировать bootstrap.
