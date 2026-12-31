@@ -11,11 +11,11 @@
 Команды выполняет Codex в корне репозитория. Базовая среда — Linux x86_64, Bash, curl, tar, xz, unzip, Python 3, xauth, xdpyinfo и библиотеки X11, DejaVu Sans TTF. Для сборки нативных пакетов npm нужны make и g++. Целевая среда Cloud — Debian 13. В CI используется Ubuntu 24.04. Нужен сетевой профиль Package managers и доступ к storage.googleapis.com для Firestore Emulator.
 
 - `scripts/install core` подготавливает JDK, CLI, SDK, Node и Xvfb. `scripts/install` дополнительно загружает Firestore Emulator. Install Script после интеграции — `cd /workspace/cloud-lists && scripts/install`. Для новой сессии проверять версии через `scripts/install core`. Не держать эмуляторы запущенными между задачами.
-- `source scripts/env` подключает окружение для отдельных команд, например `./gradlew run` и `openspec status --change bootstrap`. Сценарии подключают его автоматически.
+- `source scripts/env` подключает окружение для отдельных команд, например `./gradlew run` и `openspec list --specs`. Сценарии подключают его автоматически.
 
 ## Навыки OpenSpec в Codex
 
-В поле сообщения введите `$openspec` и выберите навык. Например, `$openspec-explore` помогает разобрать идею, `$openspec-propose` готовит предложение, `$openspec-apply-change bootstrap` выполняет согласованный план, `$openspec-verify-change bootstrap` проверяет результат. Если меню пустое, напишите имя навыка обычным текстом, например «Используй openspec-explore для анализа требований». По инструкции в AGENTS.md агент прочитает соответствующий SKILL.md из репозитория. При первом рабочем запросе на машине без инструментов агент запустит установку. Это займёт дополнительное время.
+В поле сообщения введите `$openspec` и выберите навык. Например, `$openspec-explore` помогает разобрать идею, `$openspec-propose` готовит предложение, `$openspec-apply-change <name>` выполняет согласованный план, `$openspec-verify-change <name>` проверяет результат. Если меню пустое, напишите имя навыка обычным текстом, например «Используй openspec-explore для анализа требований». По инструкции в AGENTS.md агент прочитает соответствующий SKILL.md из репозитория. При первом рабочем запросе на машине без инструментов агент запустит установку. Это займёт дополнительное время.
 
 В Git хранятся 13 оригинальных навыков OpenSpec 2.5.0 с файлами справки. Для Cloud с рабочим каталогом `/workspace` установщик добавляет ссылки на них. Codex проверяет комплект через `scripts/skills check` и обновляет его через `scripts/skills refresh` после согласованного обновления CLI. Профиль изолирован от пользовательских настроек. Обычный `openspec update` с профилем core может сократить набор.
 
