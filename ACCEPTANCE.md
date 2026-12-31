@@ -19,6 +19,7 @@
 | Холодный старт | PASS | В начале сессии CLI OpenSpec отсутствовал. Агент выполнил `scripts/install core`, проверил OpenSpec 2.5.0 и комплект из 13 навыков. |
 | Загрузка Firestore с исходного хоста | BLOCKED | Профиль Package managers вернул HTTP 403 для storage.googleapis.com при установке и первом full. Без доступа к хосту или проверенного кэша этот шаг снова остановится. |
 | Повторная установка full | PASS | Из кэша образа `motomotomato/firestore-emulator:15.1-trixie` извлечён только JAR 1.20.2 без запуска образа. Размер и SHA-256 совпали с Firebase CLI, `scripts/install full` повторно проверил SHA-256. Сетевая политика и установщик не менялись. |
+| Проверки после архивации | PASS | Строгая валидация обеих спецификаций, локальные `scripts/qa fast` и повторный `scripts/qa full`. Пять тестов Desktop, по одному Android JVM debug и release, APK, JAR, Robot, Detekt, Lint, SQLite, Auth и Firestore. Kover JVM подтвердил 93/102 строк и 17/30 ветвей. |
 
 ## Среда и версии при исходных испытаниях
 
