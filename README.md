@@ -13,14 +13,22 @@
 - `scripts/install core` подготавливает JDK, CLI, SDK, Node и Xvfb. `scripts/install` дополнительно загружает Firestore Emulator. Install Script после интеграции — `cd /workspace/cloud-lists && scripts/install`. Для новой сессии проверять версии через `scripts/install core`. Не держать эмуляторы запущенными между задачами.
 - `source scripts/env` подключает окружение для отдельных команд, например `./gradlew run` и `openspec status --change bootstrap`. Сценарии подключают его автоматически.
 
+## Навыки OpenSpec в Codex
+
+В поле сообщения введите `$openspec` и выберите навык. Например, `$openspec-explore` помогает разобрать идею, `$openspec-propose` готовит предложение, `$openspec-apply-change bootstrap` выполняет согласованный план, `$openspec-verify-change bootstrap` проверяет результат. Если текущий чат не обновил список, откройте новый чат с ревизией, содержащей `.agents/skills`.
+
+В Git хранятся 13 оригинальных навыков OpenSpec 2.5.0 с файлами справки. Для Cloud с рабочим каталогом `/workspace` установщик добавляет ссылки на них. Codex проверяет комплект через `scripts/skills check` и обновляет его через `scripts/skills refresh` после согласованного обновления CLI. Профиль изолирован от пользовательских настроек. Обычный `openspec update` с профилем core может сократить набор.
+
+## Проверки
+
 | Команда | Проверка |
 |---|---|
 | `scripts/qa fast` | OpenSpec, Detekt, компиляция, тесты Desktop и Android JVM |
-| `scripts/qa full` | Fast, сборки, Lint, SQLite, эмуляторы, отчёты, E2E |
+| `scripts/qa full` | Fast, сборки, Lint, SQLite, Firebase Emulator Suite, отчёты, Desktop E2E |
 | `scripts/qa unit` | Состояние экрана и Android unit |
 | `scripts/qa desktop` | Семантика Compose, таймаут и запуск JAR с AWT Robot под Xvfb |
 | `scripts/qa android` | Android unit, debug APK, Lint |
-| `scripts/qa avd` | При доступном KVM проверяет нажатие в Android API 35 x86_64 через adb |
+| `scripts/qa avd` | Отдельная необязательная проверка вне full. При доступном KVM проверяет нажатие в Android API 35 x86_64 через adb |
 | `scripts/qa build` | APK и Linux JAR |
 | `scripts/qa auth` | Изолированный тест Auth REST |
 | `scripts/qa integration` или `scripts/qa rules` | Два пользователя, Firestore, права и конфликт |

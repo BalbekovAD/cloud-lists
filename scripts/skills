@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/env"
+# Keep the complete workflow profile isolated from the user's OpenSpec defaults.
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export XDG_CONFIG_HOME="$tmp/config"
+openspec config set workflows '["propose","explore","new","continue","apply","update","ff","sync","archive","bulk-archive","verify","onboard"]' >/dev/null
+openspec config set profile custom >/dev/null
+case ${1:-check} in
+  refresh)
+    openspec init . --tools codex --scope project --profile custom --language ru --no-animation
+    ;;
+  check|install) ;;
+  *) exit 2 ;;
+esac
+openspec init "$tmp/check" --tools codex --scope project --profile custom --language ru --no-animation >/dev/null
+for expected in "$tmp/check"/.agents/skills/openspec*; do
+  name=${expected##*/}
+  actual="$PWD/.agents/skills/$name"
+  diff -qr "$expected" "$actual"
+  # Cloud opens chats one directory above the repository.
+  if [[ ${1:-check} == install && $PWD == /workspace/cloud-lists ]]; then
+    mkdir -p /workspace/.agents/skills
+    link="/workspace/.agents/skills/$name"
+    if [[ -L $link || -e $link ]]; then
+      [[ "$link" -ef "$actual" ]] || { echo "Existing skill conflict: $name" >&2; exit 1; }
+    else
+      ln -s "$actual" "$link"
+    fi
+  fi
+done
+echo "PASS Codex OpenSpec skills"

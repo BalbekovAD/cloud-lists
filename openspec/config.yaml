@@ -6,3 +6,4 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
   Контекст продукта описан в specs/product/spec.md.
   Все действия в Cloud выполняет агент. Проверки и согласования описаны в AGENTS.md.
+skillsScope: project

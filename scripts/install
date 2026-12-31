@@ -54,6 +54,7 @@ if ! cmp -s package-lock.json node_modules/.installed-lock || ! npm ls --depth=0
   cp package-lock.json node_modules/.installed-lock
 fi
 openspec --version
+scripts/skills install
 firebase --version
 if [[ ${1:-full} == full ]]; then
   jar="${FIREBASE_EMULATORS_PATH:-$HOME/.cache/firebase/emulators}/cloud-firestore-emulator-v1.20.2.jar"
