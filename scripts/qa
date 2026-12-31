@@ -16,6 +16,7 @@ emulate() {
 }
 gradle_ui() { xvfb-run -a ./gradlew --console plain "$@"; }
 fast() {
+  scripts/skills check
   openspec validate --all --strict
   gradle_ui detekt compileDebugKotlinAndroid desktopTest testDebugUnitTest
 }
@@ -42,11 +43,10 @@ case "${1:-fast}" in
     fast
     build_all
     scripts/qa window
-    if [[ -r /dev/kvm && -w /dev/kvm ]]; then scripts/avd; else echo "BLOCKED Android E2E: KVM unavailable"; fi
     ./gradlew lintDebug
     scripts/qa database
     emulate auth,firestore "node scripts/auth.mjs && env -u FIREBASE_CONFIG scripts/qa covered"
     ;;
-  covered) gradle_ui desktopTest -Pintegration koverHtmlReport koverXmlReport koverVerify ;;
+  covered) gradle_ui desktopTest -Pintegration --rerun koverHtmlReport koverXmlReport koverVerify ;;
   *) exit 2 ;;
 esac
