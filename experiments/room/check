@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+./gradlew --console plain assembleDebug desktopTest --rerun-tasks
+test -s build/outputs/aar/room-probe-debug.aar
+test -s build/test-results/desktopTest/TEST-app.lists.probe.PersistenceTest.xml
+git diff --exit-code -- schemas/

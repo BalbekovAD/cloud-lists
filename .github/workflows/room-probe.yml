@@ -1,0 +1,37 @@
+name: Room probe
+on:
+  pull_request:
+    branches: [dev]
+    paths: ['experiments/room/**', '.github/workflows/room-probe.yml']
+permissions:
+  contents: read
+concurrency:
+  group: room-probe-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  storage:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4.2.3
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+          key: room-linux-${{ hashFiles('experiments/room/gradle/**', 'experiments/room/*.kts') }}
+      - name: Compile Android and test JVM recovery
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          experiments/room/check
+      - uses: actions/upload-artifact@v4.6.2
+        if: always()
+        with:
+          name: room-tests-${{ github.sha }}
+          path: experiments/room/build/reports/tests/desktopTest/
+          if-no-files-found: error
+          retention-days: 7
